@@ -1,0 +1,52 @@
+pipeline {
+    agent {
+        label 'tool'
+    }
+
+    triggers {
+        cron('*/5 * * * *')
+    }
+
+    stages {
+        stage('Agent Health Check') {
+            steps {
+                sh """
+                echo "Checking Disk Usage..."
+                DISK=\$(df / | tail -1 | awk '{print \$5}' | sed 's/%//')
+                echo "Disk usage is \$DISK%"
+
+                if [ "\$DISK" -gt 80 ]; then
+                  echo "Disk usage is high"
+                  exit 1
+                fi
+
+                echo "Checking Memory Usage..."
+                MEM=\$(free | grep Mem | awk '{print \$3*100/\$2}')
+                MEM=\${MEM%.*}
+                echo "Memory usage is \$MEM%"
+
+                if [ "\$MEM" -gt 80 ]; then
+                  echo "Memory usage is high"
+                  exit 1
+                fi
+
+                echo "Agent server health is OK"
+                """
+            }
+        }
+    }
+
+//    post {
+ //       success {
+//            mail to: 'askgpt1999@gmail.com',
+//                 subject: 'Jenkins Agent Health PASSED',
+//                 body: 'Disk and Memory usage are within limits on agent (label: tool).'
+//        }
+
+ //       failure {
+  //          mail to: 'askgpt1999@gmail.com',
+  //               subject: 'Jenkins Agent Health FAILED',
+ //                body: 'Disk or Memory usage crossed threshold on agent (label: tool).'
+        }
+    }
+}
